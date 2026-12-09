@@ -3,7 +3,7 @@ import ArticleCard from "../components/ArticleCard.astro";
 import ExperimentCard from "../components/ExperimentCard.astro";
 import ObservationCard from "../components/ObservationCard.astro";
 import { siteConfig } from "../site-config";
-import { getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
 
 const [articles, experiments, observations] = await Promise.all([
   getCollection("articles"),
@@ -16,6 +16,20 @@ const currentExperiments = experiments
   .sort((first, second) => second.data.started.getTime() - first.data.started.getTime());
 const latestObservations = observations
   .sort((first, second) => second.data.date.getTime() - first.data.date.getTime());
+const featuredObservations = await Promise.all(
+  latestObservations
+    .filter((observation, index, entries) =>
+      entries.findIndex((entry) => entry.data.language === observation.data.language) === index
+    )
+    .map(async (observation) => ({
+      observation,
+      Content: (await render(observation)).Content,
+      formattedDate: new Intl.DateTimeFormat("en", {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(observation.data.date),
+    })),
+);
 ---
 
 <!doctype html>
@@ -68,28 +82,34 @@ const latestObservations = observations
           </a>
         </div>
 
-        <aside class="observation-card filterable" data-language="en" aria-labelledby="latest-observation">
-          <img
-            class="hero-image"
-            src={siteConfig.heroImage.src}
-            alt={siteConfig.heroImage.alt}
-            fetchpriority="high"
-          />
-          <div class="note-topline">
-            <span>THE NOTEBOOK</span>
-            <span>NO. 018</span>
-          </div>
-          <div class="note-rule"></div>
-          <p class="note-kicker" id="latest-observation">LATEST OBSERVATION</p>
-          <blockquote>
-            <p>AI is rapidly reducing<br />the cost of answers.</p>
-            <p>It is simultaneously<br />increasing the value of<br /><em>good questions.</em></p>
-          </blockquote>
-          <div class="note-bottom">
-            <span>ON QUESTIONS &amp; ANSWERS</span>
-            <span class="note-mark" aria-hidden="true">✳</span>
-          </div>
-        </aside>
+        <div class="home-preview" data-content-list="featured-notes" data-preview-limit="1">
+          {featuredObservations.map(({ observation, Content, formattedDate }, index) => (
+            <aside
+              class="observation-card filterable"
+              data-language={observation.data.language}
+              aria-label="Latest observation"
+              hidden={index > 0}
+            >
+              <img
+                class="hero-image"
+                src={siteConfig.heroImage.src}
+                alt={siteConfig.heroImage.alt}
+                fetchpriority={index === 0 ? "high" : "auto"}
+              />
+              <div class="note-topline">
+                <span>THE NOTEBOOK</span>
+                <time datetime={observation.data.date.toISOString().slice(0, 10)}>{formattedDate}</time>
+              </div>
+              <div class="note-rule"></div>
+              <p class="note-kicker">LATEST OBSERVATION</p>
+              <div class="hero-observation-content"><Content /></div>
+              <div class="note-bottom">
+                <span>{observation.data.topic}</span>
+                <span class="note-mark" aria-hidden="true">✳</span>
+              </div>
+            </aside>
+          ))}
+        </div>
       </section>
 
       <section class="section writing" id="writing" aria-labelledby="writing-title">
@@ -366,6 +386,10 @@ const latestObservations = observations
     border: 1px solid #302e27;
   }
 
+  .hero .observation-card[hidden] {
+    display: none;
+  }
+
   .hero-image {
     position: absolute;
     z-index: -2;
@@ -409,19 +433,20 @@ const latestObservations = observations
     font-size: 8px;
   }
 
-  .observation-card blockquote {
+  .hero-observation-content {
     margin: 0 0 20px 15px;
     font-family: var(--serif);
     font-size: clamp(27px, 3.1vw, 39px);
     letter-spacing: -.015em;
     line-height: 1.14;
+    overflow-wrap: anywhere;
   }
 
-  .observation-card blockquote p {
+  .hero-observation-content p {
     margin: 0 0 15px;
   }
 
-  .observation-card blockquote em {
+  .hero-observation-content em {
     color: var(--gold);
     font-weight: 400;
   }
@@ -612,7 +637,7 @@ const latestObservations = observations
       min-height: 370px;
     }
 
-    .observation-card blockquote {
+    .hero-observation-content {
       font-size: clamp(32px, 6vw, 42px);
     }
 
@@ -704,7 +729,7 @@ const latestObservations = observations
       left: 18px;
     }
 
-    .observation-card blockquote {
+    .hero-observation-content {
       margin-left: 10px;
       font-size: clamp(29px, 8vw, 37px);
     }

@@ -59,7 +59,9 @@ Content files live in:
 Existing entries can be edited in the workbench's raw Markdown editor or directly in their
 files. A file's name is its stable collection ID. Use the language switcher to show all
 entries or filter to Indonesian (`ID`) or English (`EN`); the selection is remembered in
-this browser. An article's optional
+this browser. The homepage's latest observation is the most recent note by date; when a
+language is selected, it shows the latest note in that language. Edit or add notes in the
+workbench to update it, and rebuild the site to publish the change. An article's optional
 translated summary must be written manually and appears when filtering by that language;
 the title and link continue to represent the article's primary language. Article URLs can
 point to published LinkedIn articles; otherwise, article cards link to their entry in the
